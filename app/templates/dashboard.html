@@ -1,0 +1,269 @@
+# Add content to dashboard.html
+@'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Pneumonia Detection System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f6fa;
+        }
+        .navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar h1 {
+            font-size: 1.5rem;
+        }
+        .logout-btn {
+            background: rgba(255,255,255,0.2);
+            padding: 8px 20px;
+            border-radius: 20px;
+            text-decoration: none;
+            color: white;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .card h3 {
+            margin-bottom: 20px;
+            color: #333;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        .upload-area {
+            border: 2px dashed #ddd;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #fafaff;
+        }
+        #imagePreview {
+            max-width: 100%;
+            max-height: 300px;
+            margin: 20px 0;
+            border-radius: 10px;
+            display: none;
+        }
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 15px;
+            font-size: 16px;
+        }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            display: none;
+        }
+        .result.pneumonia {
+            background: #fee2e2;
+            color: #c0392b;
+            border-left: 4px solid #c0392b;
+        }
+        .result.normal {
+            background: #e8f5e9;
+            color: #27ae60;
+            border-left: 4px solid #27ae60;
+        }
+        .spinner {
+            display: none;
+            text-align: center;
+            margin: 20px;
+        }
+        .spinner div {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .history-list {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .history-item {
+            background: #f8f9fa;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border-left: 3px solid;
+        }
+        .history-item.pneumonia {
+            border-left-color: #c0392b;
+        }
+        .history-item.normal {
+            border-left-color: #27ae60;
+        }
+        .history-item .timestamp {
+            font-size: 0.8rem;
+            color: #666;
+        }
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h1>🔬 Pneumonia Detection System</h1>
+        <a href="{{ url_for('logout') }}" class="logout-btn">Logout</a>
+    </div>
+    
+    <div class="container">
+        <div class="card">
+            <h3>📤 Upload Chest X-Ray</h3>
+            <div class="upload-area" id="uploadArea">
+                <p>📁 Click or drag & drop X-ray image here</p>
+                <p style="font-size: 12px; color: #666; margin-top: 10px;">Supports: JPG, JPEG, PNG</p>
+                <input type="file" id="imageInput" accept="image/jpeg,image/png,image/jpg" style="display: none;">
+            </div>
+            <img id="imagePreview" alt="Preview">
+            <div class="spinner" id="spinner">
+                <div></div>
+                <p>Analyzing image with AI...</p>
+            </div>
+            <div id="result" class="result"></div>
+            <button class="btn" id="predictBtn" disabled>🔍 Predict Pneumonia</button>
+        </div>
+        
+        <div class="card">
+            <h3>📜 Prediction History</h3>
+            <div id="historyList" class="history-list">
+                {% if history %}
+                    {% for entry in history %}
+                        <div class="history-item {{ entry.result.lower() }}">
+                            <div class="timestamp">{{ entry.timestamp }}</div>
+                            <div><strong>{{ entry.filename }}</strong></div>
+                            <div>Result: <strong>{{ entry.result }}</strong> ({{ entry.confidence }})</div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="text-align: center; padding: 40px; color: #666;">No predictions yet. Upload an image to get started!</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const imageInput = document.getElementById('imageInput');
+        const imagePreview = document.getElementById('imagePreview');
+        const predictBtn = document.getElementById('predictBtn');
+        const spinner = document.getElementById('spinner');
+        const resultDiv = document.getElementById('result');
+        let currentFile = null;
+        
+        uploadArea.addEventListener('click', () => imageInput.click());
+        uploadArea.addEventListener('dragover', (e) => e.preventDefault());
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const file = e.dataTransfer.files[0];
+            if (file) handleFile(file);
+        });
+        
+        imageInput.addEventListener('change', (e) => {
+            if (e.target.files[0]) handleFile(e.target.files[0]);
+        });
+        
+        function handleFile(file) {
+            currentFile = file;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                imagePreview.src = e.target.result;
+                imagePreview.style.display = 'block';
+                predictBtn.disabled = false;
+                resultDiv.style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        predictBtn.addEventListener('click', async () => {
+            if (!currentFile) return;
+            
+            const formData = new FormData();
+            formData.append('xray', currentFile);
+            
+            predictBtn.disabled = true;
+            spinner.style.display = 'block';
+            resultDiv.style.display = 'none';
+            
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.className = `result ${data.result.toLowerCase()}`;
+                    resultDiv.innerHTML = `
+                        <h3>${data.result}</h3>
+                        <p>Confidence: <strong>${data.confidence}</strong></p>
+                        <p>${data.result === 'Pneumonia' ? '⚠️ Please consult a healthcare professional.' : '✅ No signs of pneumonia detected.'}</p>
+                    `;
+                    resultDiv.style.display = 'block';
+                    setTimeout(() => location.reload(), 2000);
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            } finally {
+                predictBtn.disabled = false;
+                spinner.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
+'@ | Out-File -FilePath "app\templates\dashboard.html" -Encoding UTF8
+
+Write-Host "✅ dashboard.html updated with content" -ForegroundColor Green

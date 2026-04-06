@@ -1,0 +1,38 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual Environment
+venv/
+env/
+ENV/
+
+# User Data (Important - contains passwords)
+users.json
+history.json
+
+# Model files (too large for GitHub)
+model/*.h5
+model/*.pb
+model/*.ckpt
+
+# Temporary files
+temp_uploads/
+uploads/
+data/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
